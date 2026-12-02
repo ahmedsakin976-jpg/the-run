@@ -1,3 +1,4 @@
+import ProfilePhotoUpload from "./ProfilePhotoUpload";
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ImagePlus, Pencil, Plus, Save, Trash2, Upload } from "lucide-react";
 import { z, type ZodTypeAny } from "zod";
@@ -200,12 +201,12 @@ function SingletonForm({ table, fields, initial, schema, title, children }: { ta
   return <Panel title={title} note={loading ? "Loading saved values…" : "Edits publish immediately"}><form className="editor-form singleton-form" onSubmit={save}><Fields fields={fields} values={values} errors={errors} onChange={(name, value) => setValues((current) => ({ ...current, [name]: value }))} />{children?.(values, setValues)}<div className="editor-form-actions"><button className="admin-primary-button" type="submit" disabled={saving}><Save size={14} />{saving ? "Saving…" : "Save changes"}</button></div></form></Panel>;
 }
 
-const profileSchema = z.object({ name: z.string().trim().min(1), roles: z.array(z.string().min(1)).min(1), bio: z.string().min(1), email: z.string().email(), github_url: z.string().url(), linkedin_url: z.string().url(), codeforces_handle: z.string().trim().min(1), photo_url: z.union([z.string().url(), z.literal("")]).nullable(), resume_url: z.union([z.string().url(), z.literal("")]).nullable() });
+const profileSchema = z.object({ photo_alt: z.string().max(300).default(""), name: z.string().trim().min(1), roles: z.array(z.string().min(1)).min(1), bio: z.string().min(1), email: z.string().email(), github_url: z.string().url(), linkedin_url: z.string().url(), codeforces_handle: z.string().trim().min(1), photo_url: z.union([z.string().url(), z.literal("")]).nullable(), resume_url: z.union([z.string().url(), z.literal("")]).nullable() });
 function ProfileEditor() {
-  const fields: Field[] = [{ name: "name", label: "Full name", required: true }, { name: "roles", label: "Roles (comma-separated)", type: "list", required: true }, { name: "bio", label: "Bio", type: "textarea", required: true }, { name: "email", label: "Email", type: "text", required: true }, { name: "github_url", label: "GitHub URL", type: "url", required: true }, { name: "linkedin_url", label: "LinkedIn URL", type: "url", required: true }, { name: "codeforces_handle", label: "Codeforces handle", required: true }, { name: "photo_url", label: "Photo URL", type: "url" }, { name: "resume_url", label: "Resume PDF URL", type: "url" }];
+  const fields: Field[] = [{ name: "name", label: "Full name", required: true }, { name: "roles", label: "Roles (comma-separated)", type: "list", required: true }, { name: "bio", label: "Bio", type: "textarea", required: true }, { name: "email", label: "Email", type: "text", required: true }, { name: "github_url", label: "GitHub URL", type: "url", required: true }, { name: "linkedin_url", label: "LinkedIn URL", type: "url", required: true }, { name: "codeforces_handle", label: "Codeforces handle", required: true }, { name: "photo_url", label: "Photo URL", type: "url" }, { name: "photo_alt", label: "Photo alt text" }, { name: "resume_url", label: "Resume PDF URL", type: "url" }];
   const initial = { ...defaultContent.profile, roles: defaultContent.profile.roles.join(", ") };
   return <SingletonForm table="profile" fields={fields} initial={initial} schema={profileSchema.transform((value) => ({ ...value, roles: value.roles }))} title="Profile">
-    {(values, setValues) => <div className="upload-row"><FileUpload label="Upload profile photo" accept="image/png,image/jpeg,image/webp" onUploaded={(url) => setValues((current) => ({ ...current, photo_url: url }))} /><FileUpload label="Upload resume PDF" accept="application/pdf" onUploaded={(url) => setValues((current) => ({ ...current, resume_url: url }))} /></div>}
+    {(values, setValues) => <div className="upload-row"><ProfilePhotoUpload url={values.photo_url} onChange={(url) => setValues((current) => ({ ...current, photo_url: url }))} /><FileUpload label="Upload resume PDF" accept="application/pdf" onUploaded={(url) => setValues((current) => ({ ...current, resume_url: url }))} /></div>}
   </SingletonForm>;
 }
 

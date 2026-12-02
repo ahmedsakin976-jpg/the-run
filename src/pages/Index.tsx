@@ -1,3 +1,4 @@
+import BinaryPortrait, { PortraitPhoto } from "@/components/BinaryPortrait";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUpRight, Menu, Moon, Sun } from "lucide-react";
 import "@/components/CheckpointContent.css";
@@ -29,6 +30,9 @@ const Index = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cursorDotRef = useRef<HTMLDivElement>(null);
   const cursorRingRef = useRef<HTMLDivElement>(null);
+  const portraitAnchor = useRef<HTMLDivElement>(null);
+  const portraitSource = useRef<HTMLDivElement>(null);
+  const pulseRef = useRef<HTMLSpanElement>(null);
   const runnerRef = useRef<HTMLDivElement>(null);
   const sectionRefs = useRef<(HTMLElement | null)[]>([]);
   const checkpointRefs = useRef<(SVGCircleElement | null)[]>([]);
@@ -51,7 +55,7 @@ const Index = () => {
     let columns: { x: number; y: number; speed: number }[] = [];
     const resize = () => {
       const bounds = hero.getBoundingClientRect();
-      const scale = window.devicePixelRatio || 1;
+      const scale = Math.min(window.devicePixelRatio || 1, 1.5);
       width = bounds.width;
       height = bounds.height;
       canvas.width = width * scale;
@@ -149,7 +153,7 @@ const Index = () => {
       cancelAnimationFrame(animationFrame.current);
       animationFrame.current = requestAnimationFrame(() => {
         const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-        const nextProgress = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+        const nextProgress = maxScroll > 0 ? Math.min(1, Math.max(0, (window.scrollY - 180) / Math.max(1, maxScroll - 180))) : 0;
         setProgress(nextProgress);
         const point = path.getPointAtLength(length * nextProgress);
         const matrix = path.getScreenCTM();
@@ -157,7 +161,7 @@ const Index = () => {
           const screenPoint = new DOMPoint(point.x, point.y).matrixTransform(matrix);
           runnerRef.current.style.transform = `translate3d(${screenPoint.x}px, ${screenPoint.y}px, 0) translate(-50%, -50%)`;
         }
-        const nearest = Math.min(checkpoints.length - 1, Math.round(nextProgress * (checkpoints.length - 1)));
+        const nearest = Math.min(checkpoints.length - 1, Math.floor(nextProgress * (checkpoints.length - 1) + .00001));
         setActiveSection(nearest);
         const runnerLength = reducedMotion.current ? (length * nearest) / (checkpoints.length - 1) : length * nextProgress;
         path.style.strokeDashoffset = `${length - runnerLength}`;
@@ -166,12 +170,30 @@ const Index = () => {
           const screenPoint = new DOMPoint(snapPoint.x, snapPoint.y).matrixTransform(matrix);
           runnerRef.current.style.transform = `translate3d(${screenPoint.x}px, ${screenPoint.y}px, 0) translate(-50%, -50%)`;
         }
+        // Interpolate the hero center to the track start, scaling down to 44px.
+        // Only transform/opacity change; scrolling backwards reverses the flight.
+        if (matrix && runnerRef.current && portraitAnchor.current && portraitSource.current) {
+          const bounds = portraitAnchor.current.getBoundingClientRect();
+          const t = reducedMotion.current ? (window.scrollY > 0 ? 1 : 0) : Math.min(1, window.scrollY / 180);
+          const start = path.getPointAtLength(length * nextProgress);
+          const end = new DOMPoint(start.x, start.y).matrixTransform(matrix);
+          const x = bounds.left + bounds.width / 2, y = bounds.top + bounds.height / 2;
+          portraitSource.current.style.opacity = String(1-t);
+          portraitSource.current.style.transform = "translate("+((end.x-x)*t*256/bounds.width)+"px,"+((end.y-y)*t*256/bounds.height)+"px) scale("+(1-t*(1-44/bounds.width))+")";
+          runnerRef.current.style.opacity = String(t);
+          if (t < 1) runnerRef.current.style.transform = "translate3d("+(x+(end.x-x)*t)+"px,"+(y+(end.y-y)*t)+"px,0) translate(-50%,-50%) scale("+((bounds.width/44)*(1-t)+t)+")";
+        }
         if (nearest !== lastCheckpoint.current) {
           if (lastCheckpoint.current >= 0) checkpointRefs.current[lastCheckpoint.current]?.classList.remove("checkpoint-arrive");
           checkpointRefs.current[nearest]?.classList.remove("checkpoint-arrive");
           void checkpointRefs.current[nearest]?.getBoundingClientRect();
           checkpointRefs.current[nearest]?.classList.add("checkpoint-arrive");
           sectionRefs.current[nearest]?.classList.add("arrived");
+          if (pulseRef.current && !reducedMotion.current) {
+            pulseRef.current.className = "runner-pulse";
+            void pulseRef.current.offsetWidth;
+            pulseRef.current.classList.add(nearest === checkpoints.length-1 ? "finish" : "arrive");
+          }
           lastCheckpoint.current = nearest;
         }
       });
@@ -216,7 +238,7 @@ const Index = () => {
 
       {/* One continuous SVG path supplies the dim track, travelled glow, and measured checkpoint rings. */}
       <div className="track-rail" aria-hidden="true"><svg className="track-svg" viewBox="0 0 180 1000" preserveAspectRatio="none"><path ref={pathRef} className="track-base" d={pathShape} /><path className="track-progress" pathLength="1000" d={pathShape} />{checkpoints.map((_, index) => <circle key={index} ref={(node) => { checkpointRefs.current[index] = node; }} className="track-checkpoint" data-index={index} cx="90" cy={(1000 * index) / 6} r="7" />)}</svg></div>
-      <div className="runner-token" ref={runnerRef} aria-hidden="true">1</div>
+      <div className="runner-token" ref={runnerRef} aria-hidden="true"><div className="runner-avatar"><PortraitPhoto url={content.profile.photo_url} alt="" /><span ref={pulseRef} className="runner-pulse" /></div></div>
       <nav className="track-dots" aria-label="Portfolio checkpoints">{checkpoints.map((item, index) => <button key={item} type="button" className={activeSection === index ? "track-dot active" : "track-dot"} onClick={() => scrollToSection(index)} aria-label={`Go to ${item}`} aria-current={activeSection === index ? "location" : undefined}><span>{item}</span></button>)}</nav>
       <div className="cursor-dot" ref={cursorDotRef} aria-hidden="true" /><div className="cursor-ring" ref={cursorRingRef} aria-hidden="true" />
 
@@ -224,7 +246,7 @@ const Index = () => {
         <section id="start" ref={(node) => { sectionRefs.current[0] = node; heroRef.current = node; }} className="checkpoint hero-checkpoint arrived">
           <canvas className="binary-canvas" ref={canvasRef} aria-hidden="true" />
           <div className="hero-grid"><div className="hero-copy"><div className="eyebrow"><span className="live-dot" /> PORTFOLIO / 001 — BANGLADESH</div><h1>THE<br /><span>RUN</span><sup>01</sup></h1><p className={`hero-name ${nameReady ? "name-ready" : ""}`}><span className="name-digits" aria-hidden="true">01001101 01100100 00101110</span><span>{content.profile.name}</span></p><p className="hero-sub"><span className="typed-role">{typedRole}</span><i className="typing-caret">|</i></p><div className="hero-actions"><a className="start-link magnetic-button" href="#learn">Explore the track <ArrowDown size={16} /></a><span>SCROLL TO MOVE</span></div></div>
-            <div className="hero-visual"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="visual-center"><span className="big-binary">B<span>0</span><b>1</b></span><span className="visual-caption">A SYSTEM IN MOTION</span></div><span className="visual-coordinate">24°52' N<br />90°43' E</span><span className="visual-index">FIG. 01 / THE RUNNER</span></div></div>
+            <div className="hero-visual"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div ref={portraitAnchor} className="portrait-anchor"><div ref={portraitSource} className="portrait-source"><BinaryPortrait photoUrl={content.profile.photo_url} name={content.profile.photo_alt || content.profile.name} /></div></div><span className="visual-coordinate">24°52' N<br />90°43' E</span><span className="visual-index">FIG. 01 / THE RUNNER</span></div></div>
           <div className="hero-footer"><span>{content.profile.bio}</span><span>{content.profile.name}</span><span>{content.profile.roles.join(" / ")} <b>●</b></span></div>
         </section>
         {checkpoints.slice(1).map((title, index) => {

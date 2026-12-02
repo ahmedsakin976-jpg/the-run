@@ -8,6 +8,7 @@ export const defaultContent = {
     linkedin_url: "https://www.linkedin.com/in/ahmed-shahriyar-655831174/",
     codeforces_handle: "ahmed_shahriyar",
     photo_url: null,
+    photo_alt: "",
     resume_url: null,
   },
   skills: ["C++", "JavaScript", "Python", "Dart (exploring)", "React", "Node.js", "Next.js", "Supabase", "MySQL", "OpenCV", "Scikit-learn", "CNNs"].map((name, sort_order) => ({ id: name, name, level: null, exploring: name === "Dart (exploring)", visible: true, sort_order })),
