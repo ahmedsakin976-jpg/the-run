@@ -1,6 +1,6 @@
 # Supabase portfolio schema reference
 
-This is a readable reference for the SQL already applied through the Supabase integration. It is not a manually-run migration file. Admin write policies assume a trusted server-side Auth `app_metadata.role = 'admin'` claim; never let a public client set that claim.
+This is a readable reference for the SQL already applied through the Supabase integration. It is not a manually-run migration file. Admin write policies assume a trusted Auth JWT email claim; RLS restricts writes to `mdshahariyar8@gmail.com`.
 
 ```sql
 CREATE TABLE public.profile (
@@ -86,35 +86,35 @@ ALTER TABLE public.teaching ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.site_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
 
--- Public portfolio content: public SELECT; authenticated admin writes only.
+-- Public portfolio content: public SELECT; write access only to the approved administrator email claim.
 CREATE POLICY profile_public_read ON public.profile FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY profile_admin_write ON public.profile FOR ALL TO authenticated USING ((auth.jwt()->'app_metadata'->>'role')='admin') WITH CHECK ((auth.jwt()->'app_metadata'->>'role')='admin');
+CREATE POLICY profile_admin_write ON public.profile FOR ALL TO authenticated USING ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com') WITH CHECK ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com');
 CREATE POLICY skills_public_read ON public.skills FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY skills_admin_write ON public.skills FOR ALL TO authenticated USING ((auth.jwt()->'app_metadata'->>'role')='admin') WITH CHECK ((auth.jwt()->'app_metadata'->>'role')='admin');
+CREATE POLICY skills_admin_write ON public.skills FOR ALL TO authenticated USING ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com') WITH CHECK ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com');
 CREATE POLICY projects_public_read ON public.projects FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY projects_admin_write ON public.projects FOR ALL TO authenticated USING ((auth.jwt()->'app_metadata'->>'role')='admin') WITH CHECK ((auth.jwt()->'app_metadata'->>'role')='admin');
+CREATE POLICY projects_admin_write ON public.projects FOR ALL TO authenticated USING ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com') WITH CHECK ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com');
 CREATE POLICY research_public_read ON public.research FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY research_admin_write ON public.research FOR ALL TO authenticated USING ((auth.jwt()->'app_metadata'->>'role')='admin') WITH CHECK ((auth.jwt()->'app_metadata'->>'role')='admin');
+CREATE POLICY research_admin_write ON public.research FOR ALL TO authenticated USING ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com') WITH CHECK ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com');
 CREATE POLICY research_metrics_public_read ON public.research_metrics FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY research_metrics_admin_write ON public.research_metrics FOR ALL TO authenticated USING ((auth.jwt()->'app_metadata'->>'role')='admin') WITH CHECK ((auth.jwt()->'app_metadata'->>'role')='admin');
+CREATE POLICY research_metrics_admin_write ON public.research_metrics FOR ALL TO authenticated USING ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com') WITH CHECK ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com');
 CREATE POLICY cp_settings_public_read ON public.cp_settings FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY cp_settings_admin_write ON public.cp_settings FOR ALL TO authenticated USING ((auth.jwt()->'app_metadata'->>'role')='admin') WITH CHECK ((auth.jwt()->'app_metadata'->>'role')='admin');
+CREATE POLICY cp_settings_admin_write ON public.cp_settings FOR ALL TO authenticated USING ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com') WITH CHECK ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com');
 CREATE POLICY cp_topics_public_read ON public.cp_topics FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY cp_topics_admin_write ON public.cp_topics FOR ALL TO authenticated USING ((auth.jwt()->'app_metadata'->>'role')='admin') WITH CHECK ((auth.jwt()->'app_metadata'->>'role')='admin');
+CREATE POLICY cp_topics_admin_write ON public.cp_topics FOR ALL TO authenticated USING ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com') WITH CHECK ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com');
 CREATE POLICY think_cards_public_read ON public.think_cards FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY think_cards_admin_write ON public.think_cards FOR ALL TO authenticated USING ((auth.jwt()->'app_metadata'->>'role')='admin') WITH CHECK ((auth.jwt()->'app_metadata'->>'role')='admin');
+CREATE POLICY think_cards_admin_write ON public.think_cards FOR ALL TO authenticated USING ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com') WITH CHECK ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com');
 CREATE POLICY heatmap_days_public_read ON public.heatmap_days FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY heatmap_days_admin_write ON public.heatmap_days FOR ALL TO authenticated USING ((auth.jwt()->'app_metadata'->>'role')='admin') WITH CHECK ((auth.jwt()->'app_metadata'->>'role')='admin');
+CREATE POLICY heatmap_days_admin_write ON public.heatmap_days FOR ALL TO authenticated USING ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com') WITH CHECK ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com');
 CREATE POLICY teaching_public_read ON public.teaching FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY teaching_admin_write ON public.teaching FOR ALL TO authenticated USING ((auth.jwt()->'app_metadata'->>'role')='admin') WITH CHECK ((auth.jwt()->'app_metadata'->>'role')='admin');
+CREATE POLICY teaching_admin_write ON public.teaching FOR ALL TO authenticated USING ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com') WITH CHECK ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com');
 CREATE POLICY site_settings_public_read ON public.site_settings FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY site_settings_admin_write ON public.site_settings FOR ALL TO authenticated USING ((auth.jwt()->'app_metadata'->>'role')='admin') WITH CHECK ((auth.jwt()->'app_metadata'->>'role')='admin');
+CREATE POLICY site_settings_admin_write ON public.site_settings FOR ALL TO authenticated USING ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com') WITH CHECK ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com');
 
 -- Public message creation; only an authenticated admin can read, update, or delete messages.
 CREATE POLICY messages_public_insert ON public.messages FOR INSERT TO anon, authenticated WITH CHECK (true);
-CREATE POLICY messages_admin_read ON public.messages FOR SELECT TO authenticated USING ((auth.jwt()->'app_metadata'->>'role')='admin');
-CREATE POLICY messages_admin_update ON public.messages FOR UPDATE TO authenticated USING ((auth.jwt()->'app_metadata'->>'role')='admin') WITH CHECK ((auth.jwt()->'app_metadata'->>'role')='admin');
-CREATE POLICY messages_admin_delete ON public.messages FOR DELETE TO authenticated USING ((auth.jwt()->'app_metadata'->>'role')='admin');
+CREATE POLICY messages_admin_read ON public.messages FOR SELECT TO authenticated USING ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com');
+CREATE POLICY messages_admin_update ON public.messages FOR UPDATE TO authenticated USING ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com') WITH CHECK ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com');
+CREATE POLICY messages_admin_delete ON public.messages FOR DELETE TO authenticated USING ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com');
 
 -- Least-privilege Data API grants. RLS policies still determine which rows authenticated users can change.
 GRANT SELECT ON public.profile, public.skills, public.projects, public.research, public.research_metrics,
@@ -133,11 +133,11 @@ GRANT ALL PRIVILEGES ON public.profile, public.skills, public.projects, public.r
 ## Policy summary
 
 - `*_public_read`: anyone (`anon` and `authenticated`) may read the public portfolio rows.
-- `*_admin_write`: authenticated users can insert/update/delete only when the trusted JWT `app_metadata.role` is `admin`.
+- `*_admin_write`: only authenticated requests with `auth.jwt() ->> 'email' = 'mdshahariyar8@gmail.com'` may write portfolio content.
 - `messages_public_insert`: visitors may submit a message; no read access is granted to `anon`.
-- `messages_admin_read`: only authenticated admins may view messages.
-- `messages_admin_update`: only authenticated admins may read/update rows being changed and the resulting row must still belong to an admin-authorized operation.
-- `messages_admin_delete`: only authenticated admins may delete messages.
+- `messages_admin_read`: only the authenticated user whose JWT email is `mdshahariyar8@gmail.com` may view messages.
+- `messages_admin_update`: only the authenticated user whose JWT email is `mdshahariyar8@gmail.com` may read/update rows being changed and the resulting row must still belong to an admin-authorized operation.
+- `messages_admin_delete`: only the authenticated user whose JWT email is `mdshahariyar8@gmail.com` may delete messages.
 - SQL grants determine which API operations a role can attempt; RLS policies above remain the row-level gate.
 
 The browser client uses only the Supabase publishable/anon key. No service-role key is present in client code.
