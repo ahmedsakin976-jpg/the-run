@@ -282,7 +282,7 @@ function MessagesEditor() {
   useEffect(() => { load(); }, []);
   const toggleRead = async (message: Row) => { setSavingId(message.id); const { error } = await supabase.from("messages").update({ read: !message.read }).eq("id", message.id); setSavingId(null); if (error) toast.error(error.message); else { setMessages((current) => current.map((row) => row.id === message.id ? { ...row, read: !message.read } : row)); toast.success("Saved"); } };
   const remove = async (message: Row) => { if (!window.confirm("Delete this message permanently?")) return; const { error } = await supabase.from("messages").delete().eq("id", message.id); if (error) toast.error(error.message); else { setMessages((current) => current.filter((row) => row.id !== message.id)); toast.success("Saved"); } };
-  return <Panel title="Messages" note="Visible only to the admin email"><div className="message-list">{loading ? <div className="editor-loading">Loading messages…</div> : messages.length === 0 ? <div className="editor-empty">No messages received yet.</div> : messages.map((message) => <article className={`message-card ${message.read ? "is-read" : ""}`} key={message.id}><div className="message-card-head"><div><b>{message.name}</b><a href={`mailto:${message.email}`}>{message.email}</a></div><time>{new Date(message.created_at).toLocaleString()}</time></div><p>{message.body}</p><div className="message-actions"><button className="admin-secondary-button" disabled={savingId === message.id} onClick={() => toggleRead(message)}>{message.read ? "Mark unread" : "Mark read"}</button><button className="row-icon-button danger" onClick={() => remove(message)} aria-label="Delete message"><Trash2 size={15} /></button></div></article>)}</div></Panel>;
+  return <Panel title="Messages" note="Visible only to the admin email"><div className="message-list">{loading ? <div className="editor-loading">Loading messages…</div> : messages.length === 0 ? <div className="editor-empty">No messages received yet.</div> : messages.map((message) => <article className={`message-card ${message.read ? "is-read" : ""}`} key={message.id}><div className="message-card-head"><div><b>{message.name}</b><a href={`mailto:${encodeURIComponent(message.email)}`}>{message.email}</a></div><time>{new Date(message.created_at).toLocaleString()}</time></div><p>{message.body}</p><div className="message-actions"><button className="admin-secondary-button" disabled={savingId === message.id} onClick={() => toggleRead(message)}>{message.read ? "Mark unread" : "Mark read"}</button><button className="row-icon-button danger" onClick={() => remove(message)} aria-label="Delete message"><Trash2 size={15} /></button></div></article>)}</div></Panel>;
 }
 
 function FileUpload({ label, accept, onUploaded }: { label: string; accept: string; onUploaded: (url: string) => void; values?: Row }) {
@@ -290,6 +290,8 @@ function FileUpload({ label, accept, onUploaded }: { label: string; accept: stri
   const upload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    const allowedTypes = accept.split(",");
+    if (!allowedTypes.includes(file.type) || file.size > 10 * 1024 * 1024) { toast.error("Choose a supported file under 10 MB"); event.target.value = ""; return; }
     setUploading(true);
     const path = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "-")}`;
     const { data, error } = await supabase.storage.from("portfolio-assets").upload(path, file, { upsert: true, contentType: file.type });

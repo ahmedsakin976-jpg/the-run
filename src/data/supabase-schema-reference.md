@@ -18,7 +18,7 @@ CREATE TABLE public.profile (
 CREATE TABLE public.skills (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text NOT NULL,
   level integer CHECK (level BETWEEN 1 AND 5), exploring boolean NOT NULL DEFAULT false,
-  sort_order integer NOT NULL DEFAULT 0
+  sort_order integer NOT NULL DEFAULT 0, visible boolean NOT NULL DEFAULT true
 );
 CREATE TABLE public.projects (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(), title text NOT NULL,
@@ -110,8 +110,7 @@ CREATE POLICY teaching_admin_write ON public.teaching FOR ALL TO authenticated U
 CREATE POLICY site_settings_public_read ON public.site_settings FOR SELECT TO anon, authenticated USING (true);
 CREATE POLICY site_settings_admin_write ON public.site_settings FOR ALL TO authenticated USING ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com') WITH CHECK ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com');
 
--- Public message creation; only an authenticated admin can read, update, or delete messages.
-CREATE POLICY messages_public_insert ON public.messages FOR INSERT TO anon, authenticated WITH CHECK (true);
+-- Messages are private; only an authenticated admin can read, update, or delete them.
 CREATE POLICY messages_admin_read ON public.messages FOR SELECT TO authenticated USING ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com');
 CREATE POLICY messages_admin_update ON public.messages FOR UPDATE TO authenticated USING ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com') WITH CHECK ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com');
 CREATE POLICY messages_admin_delete ON public.messages FOR DELETE TO authenticated USING ((auth.jwt() ->> 'email') = 'mdshahariyar8@gmail.com');
@@ -122,8 +121,9 @@ GRANT SELECT ON public.profile, public.skills, public.projects, public.research,
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.profile, public.skills, public.projects, public.research,
   public.research_metrics, public.cp_settings, public.cp_topics, public.think_cards, public.heatmap_days,
   public.teaching, public.site_settings TO authenticated;
-GRANT INSERT ON public.messages TO anon;
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.messages TO authenticated;
+REVOKE SELECT, INSERT, UPDATE, DELETE ON public.messages FROM anon;
+REVOKE INSERT ON public.messages FROM authenticated;
+GRANT SELECT, UPDATE, DELETE ON public.messages TO authenticated;
 REVOKE TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON ALL TABLES IN SCHEMA public FROM authenticated;
 GRANT ALL PRIVILEGES ON public.profile, public.skills, public.projects, public.research, public.research_metrics,
   public.cp_settings, public.cp_topics, public.think_cards, public.heatmap_days, public.teaching,
@@ -134,19 +134,10 @@ GRANT ALL PRIVILEGES ON public.profile, public.skills, public.projects, public.r
 
 - `*_public_read`: anyone (`anon` and `authenticated`) may read the public portfolio rows.
 - `*_admin_write`: only authenticated requests with `auth.jwt() ->> 'email' = 'mdshahariyar8@gmail.com'` may write portfolio content.
-- `messages_public_insert`: visitors may submit a message; no read access is granted to `anon`.
+- `messages` has no anonymous or ordinary-user read/write policy. Anonymous and authenticated INSERT grants are revoked.
 - `messages_admin_read`: only the authenticated user whose JWT email is `mdshahariyar8@gmail.com` may view messages.
 - `messages_admin_update`: only the authenticated user whose JWT email is `mdshahariyar8@gmail.com` may read/update rows being changed and the resulting row must still belong to an admin-authorized operation.
 - `messages_admin_delete`: only the authenticated user whose JWT email is `mdshahariyar8@gmail.com` may delete messages.
 - SQL grants determine which API operations a role can attempt; RLS policies above remain the row-level gate.
 
-The browser client uses only the Supabase publishable/anon key. No service-role key is present in client code.
-
-The database also has two additive site-settings columns used by the content layer: `next_stop` and `site_label`, plus nullable `skills.level` so an unset level remains an honest `[LEVEL]` placeholder.
-
-```sql
-ALTER TABLE public.site_settings ADD COLUMN next_stop text NOT NULL DEFAULT 'higher studies abroad';
-ALTER TABLE public.site_settings ADD COLUMN site_label text NOT NULL DEFAULT 'A PERSONAL RUN / 2025';
-ALTER TABLE public.skills ALTER COLUMN level DROP NOT NULL, ALTER COLUMN level DROP DEFAULT;
-```
-```
+The browser client uses only the Supabase publishable/anon key. No service-role key is present in client code. The full schema block above includes the current site-settings fields and nullable skill level; run it only once on a clean project.
