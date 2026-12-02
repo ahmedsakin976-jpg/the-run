@@ -1,8 +1,25 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUpRight, Menu, Moon, Sun } from "lucide-react";
+import "@/components/CheckpointContent.css";
 
 const checkpoints = ["Start", "Learn", "Build", "Research", "Compete", "Teach", "Finish"];
 const pathShape = "M90 0 C90 55 24 48 24 112 S156 175 156 238 S24 302 24 365 S156 430 156 492 S24 555 24 620 S156 680 156 746 S24 810 24 874 S90 940 90 1000";
+const skills = ["C++", "JavaScript", "Python", "Dart (exploring)", "React", "Node.js", "Next.js", "Supabase", "MySQL", "OpenCV", "Scikit-learn", "CNNs"];
+const skillLevels: Record<string, number> = { "C++": 70, JavaScript: 75, Python: 72, "Dart (exploring)": 35, React: 72, "Node.js": 68, "Next.js": 62, Supabase: 67, MySQL: 65, OpenCV: 48, "Scikit-learn": 52, CNNs: 45 };
+const projects = [
+  { title: "Educational Institution Management and Analytics", stack: "React · Vite · Node.js · Express · MySQL" },
+  { title: "Binary Academy Management System", stack: "React · TypeScript · Supabase · Edge Functions" },
+  { title: "Binary Academy Orientation System", stack: "Next.js · Supabase · React Hook Form · Zod · Google Apps Script" },
+  { title: "Tele-Sales CRM", stack: "Vanilla JS · Supabase Auth · PostgreSQL · RLS · Realtime" },
+];
+const metrics = [
+  { label: "Accuracy", standard: 79.01, weighted: 83.97 },
+  { label: "Precision", standard: 75.05, weighted: 79.96 },
+  { label: "Sensitivity", standard: 99.49, weighted: 99.23 },
+  { label: "Specificity", standard: 44.87, weighted: 58.55 },
+  { label: "F1", standard: 85.56, weighted: 88.56 },
+  { label: "AUC", standard: 89.84, weighted: 91.08 },
+];
 
 const Index = () => {
   const [progress, setProgress] = useState(0);
@@ -11,6 +28,7 @@ const Index = () => {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [typedRole, setTypedRole] = useState("");
   const [nameReady, setNameReady] = useState(false);
+  const [metricProgress, setMetricProgress] = useState(0);
   const pathRef = useRef<SVGPathElement>(null);
   const heroRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -90,6 +108,19 @@ const Index = () => {
   }, []);
 
   useEffect(() => {
+    // Count research metrics up only when that checkpoint is active.
+    if (activeSection !== 3) return;
+    const started = performance.now();
+    let frame = 0;
+    const count = (now: number) => {
+      setMetricProgress(Math.min(1, (now - started) / 1100));
+      if (now - started < 1100) frame = requestAnimationFrame(count);
+    };
+    frame = requestAnimationFrame(count);
+    return () => cancelAnimationFrame(frame);
+  }, [activeSection]);
+
+  useEffect(() => {
     // The pointer effects are installed only for fine pointers; magnetic offset is clamped to 8px.
     if (!window.matchMedia("(pointer: fine)").matches) return;
     const dot = cursorDotRef.current;
@@ -141,6 +172,7 @@ const Index = () => {
           checkpointRefs.current[nearest]?.classList.remove("checkpoint-arrive");
           void checkpointRefs.current[nearest]?.getBoundingClientRect();
           checkpointRefs.current[nearest]?.classList.add("checkpoint-arrive");
+          sectionRefs.current[nearest]?.classList.add("arrived");
           lastCheckpoint.current = nearest;
         }
       });
@@ -189,13 +221,28 @@ const Index = () => {
       <div className="cursor-dot" ref={cursorDotRef} aria-hidden="true" /><div className="cursor-ring" ref={cursorRingRef} aria-hidden="true" />
 
       <div className="track-content">
-        <section id="start" ref={(node) => { sectionRefs.current[0] = node; heroRef.current = node; }} className="checkpoint hero-checkpoint">
+        <section id="start" ref={(node) => { sectionRefs.current[0] = node; heroRef.current = node; }} className="checkpoint hero-checkpoint arrived">
           <canvas className="binary-canvas" ref={canvasRef} aria-hidden="true" />
           <div className="hero-grid"><div className="hero-copy"><div className="eyebrow"><span className="live-dot" /> PORTFOLIO / 001 — BANGLADESH</div><h1>THE<br /><span>RUN</span><sup>01</sup></h1><p className={`hero-name ${nameReady ? "name-ready" : ""}`}><span className="name-digits" aria-hidden="true">01001101 01100100 00101110</span><span>Md. Shahriyar Ahmed</span></p><p className="hero-sub"><span className="typed-role">{typedRole}</span><i className="typing-caret">|</i></p><div className="hero-actions"><a className="start-link magnetic-button" href="#learn">Explore the track <ArrowDown size={16} /></a><span>SCROLL TO MOVE</span></div></div>
             <div className="hero-visual"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="visual-center"><span className="big-binary">B<span>0</span><b>1</b></span><span className="visual-caption">A SYSTEM IN MOTION</span></div><span className="visual-coordinate">24°52' N<br />90°43' E</span><span className="visual-index">FIG. 01 / THE RUNNER</span></div></div>
           <div className="hero-footer"><span>COMPUTER SCIENCE & ENGINEERING</span><span>NETROKONA UNIVERSITY, BANGLADESH</span><span>3RD YEAR <b>●</b></span></div>
         </section>
-        {checkpoints.slice(1).map((title, index) => <section id={title.toLowerCase()} ref={(node) => { sectionRefs.current[index + 1] = node; }} className={`checkpoint section-${index + 1}`} key={title}><div className="section-marker"><span>0{index + 2}</span><i /></div><div className="section-main"><div className="section-topline"><span>CHECKPOINT / 0{index + 2}</span><span>BINARY ACADEMY <b>·</b> THE RUN</span></div><h2>{title}<sup>0{index + 2}</sup></h2><div className="placeholder-line"><span className="placeholder-bracket">[</span><p>[PLACEHOLDER]</p><span className="placeholder-bracket">]</span></div><div className="section-bottom"><span>CONTENT IN PROGRESS</span><a className="magnetic-button" href={index === checkpoints.length - 2 ? "#start" : `#${checkpoints[index + 2].toLowerCase()}`} aria-label="Next checkpoint"><ArrowUpRight size={17} /></a></div></div><div className="side-code">0{index + 2} / 07</div></section>)}
+        {checkpoints.slice(1).map((title, index) => {
+          const sectionNumber = index + 1;
+          return <section id={title.toLowerCase()} ref={(node) => { sectionRefs.current[sectionNumber] = node; }} className={`checkpoint section-${sectionNumber}`} key={title}>
+            <div className="section-marker"><span>0{index + 2}</span><i /></div>
+            <div className="section-main">
+              <div className="section-topline"><span>CHECKPOINT / 0{index + 2}</span><span>BINARY ACADEMY <b>·</b> THE RUN</span></div>
+              <h2>{title}<sup>0{index + 2}</sup></h2>
+              {title === "Learn" && <div className="skill-grid">{skills.map((skill) => <div className="skill-badge" key={skill} style={{ "--skill-level": `${skillLevels[skill]}%` } as React.CSSProperties}><span>{skill}</span><small>[LEVEL]</small><i /></div>)}</div>}
+              {title === "Build" && <div className="project-grid">{projects.map((project, projectIndex) => <article className="project-card" key={project.title} onMouseMove={(event) => { const box = event.currentTarget.getBoundingClientRect(); const x = event.clientX - box.left; const y = event.clientY - box.top; event.currentTarget.style.setProperty("--glow-x", `${x}px`); event.currentTarget.style.setProperty("--glow-y", `${y}px`); event.currentTarget.style.transform = `perspective(700px) rotateX(${((y / box.height) - .5) * -7}deg) rotateY(${((x / box.width) - .5) * 7}deg)`; }} onMouseLeave={(event) => { event.currentTarget.style.transform = "perspective(700px) rotateX(0deg) rotateY(0deg)"; }}><span className="project-number">0{projectIndex + 1} / PROJECT</span><h3>{project.title}</h3><p className="project-stack">{project.stack}</p><div className="project-links"><a href="#build">[GITHUB LINK] <ArrowUpRight size={12} /></a><a href="#build">[LIVE DEMO LINK] <ArrowUpRight size={12} /></a></div></article>)}</div>}
+              {title === "Research" && <div className="research-block"><p className="research-title">Pediatric chest X-ray pneumonia classification with ResNet-18: Standard CE vs Class-Weighted CE</p><span className="manuscript-label">MANUSCRIPT IN PREPARATION</span><div className="metric-legend"><span><i className="standard-key" /> Standard</span><span><i className="weighted-key" /> Weighted</span></div><div className="metric-list">{metrics.map((metric) => <div className="metric-row" key={metric.label}><div className="metric-heading"><b>{metric.label}</b><span>{(metric.standard * metricProgress).toFixed(2)} <i>/</i> {(metric.weighted * metricProgress).toFixed(2)}</span></div><div className="metric-track"><i className="metric-standard" style={{ width: `${metric.standard * metricProgress}%` }} /><i className="metric-weighted" style={{ width: `${metric.weighted * metricProgress}%` }} /></div></div>)}</div><p className="research-takeaway">Weighted loss raised specificity from <b>44.87%</b> to <b>58.55%</b> while keeping sensitivity above <b>99%</b>.</p></div>}
+              {title === "Teach" && <div className="teach-block"><div className="academy-logo" aria-label="Binary Academy"><span>B</span><i>0</i><b>1</b></div><p className="teach-description">Binary Academy <span>·</span> HSC ICT coaching in Netrokona</p><p className="teach-bangla">Concept বোঝো, Marks আসবেই.<br />শিখো বুঝে, মুখস্থ নয়.</p><a className="academy-link magnetic-button" href="https://binaryacademy.lovable.app/" target="_blank" rel="noreferrer">Visit Binary Academy <ArrowUpRight size={15} /></a></div>}
+              {(title === "Compete" || title === "Finish") && <div className="placeholder-line"><span className="placeholder-bracket">[</span><p>[PLACEHOLDER]</p><span className="placeholder-bracket">]</span></div>}
+              <div className="section-bottom"><span>{title === "Learn" ? "SKILLS / [LEVEL]" : title === "Build" ? "SELECTED BUILDS" : title === "Research" ? "MODEL COMPARISON" : title === "Teach" ? "LEARN WITH BINARY ACADEMY" : "CONTENT IN PROGRESS"}</span><a className="magnetic-button" href={index === checkpoints.length - 2 ? "#start" : `#${checkpoints[index + 2].toLowerCase()}`} aria-label="Next checkpoint"><ArrowUpRight size={17} /></a></div>
+            </div><div className="side-code">0{index + 2} / 07</div>
+          </section>;
+        })}
       </div>
       <footer className="site-footer"><a className="brand" href="#start"><span className="brand-mark"><b>B</b><i>0</i><em>1</em></span><span className="brand-copy">BINARY<span>ACADEMY</span></span></a><span>END OF TRACK <b>—</b> KEEP MOVING</span><a href="#start" className="back-top magnetic-button">BACK TO START ↑</a></footer>
       <div className="progress-label" aria-hidden="true">RUN PROGRESS <b>{Math.round(progress * 100).toString().padStart(2, "0")}%</b></div>
