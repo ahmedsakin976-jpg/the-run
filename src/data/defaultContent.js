@@ -10,7 +10,7 @@ export const defaultContent = {
     photo_url: null,
     resume_url: null,
   },
-  skills: ["C++", "JavaScript", "Python", "Dart (exploring)", "React", "Node.js", "Next.js", "Supabase", "MySQL", "OpenCV", "Scikit-learn", "CNNs"].map((name, sort_order) => ({ id: name, name, level: null, exploring: name === "Dart (exploring)", sort_order })),
+  skills: ["C++", "JavaScript", "Python", "Dart (exploring)", "React", "Node.js", "Next.js", "Supabase", "MySQL", "OpenCV", "Scikit-learn", "CNNs"].map((name, sort_order) => ({ id: name, name, level: null, exploring: name === "Dart (exploring)", visible: true, sort_order })),
   projects: [
     { title: "Educational Institution Management and Analytics", description: "[PLACEHOLDER]", stack: ["React", "Vite", "Node.js", "Express", "MySQL"] },
     { title: "Binary Academy Management System", description: "[PLACEHOLDER]", stack: ["React", "TypeScript", "Supabase", "Edge Functions"] },

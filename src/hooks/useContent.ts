@@ -14,7 +14,7 @@ export function useContent() {
       const results = await Promise.all([
         supabase.from("profile").select("*").maybeSingle(),
         supabase.from("skills").select("*").order("sort_order"),
-        supabase.from("projects").select("*").eq("visible", true).order("sort_order"),
+        supabase.from("projects").select("*").order("sort_order"),
         supabase.from("research").select("*").maybeSingle(),
         supabase.from("research_metrics").select("*").order("sort_order"),
         supabase.from("cp_settings").select("*").maybeSingle(),
@@ -25,28 +25,28 @@ export function useContent() {
         supabase.from("site_settings").select("*").maybeSingle(),
       ]);
 
-      if (!cancelled) {
-        const hasError = results.some(({ error }) => error);
-        const hasEmptyTable = results.some(({ data }) => !data || (Array.isArray(data) && data.length === 0));
-        if (!hasError && !hasEmptyTable) {
-          const [profile, skills, projects, research, researchMetrics, cpSettings, cpTopics, thinkCards, heatmapDays, teaching, siteSettings] = results.map(({ data }) => data) as any[];
-          setContent({
-            profile,
-            skills,
-            projects,
-            research: { ...research, metrics: researchMetrics },
-            cpSettings,
-            cpTopics,
-            thinkCards,
-            heatmapDays,
-            teaching,
-            siteSettings,
-          });
-        } else {
-          setContent(defaultContent);
-        }
+      if (cancelled) return;
+      if (results.some(({ error }) => error)) {
+        setContent(defaultContent);
         setLoading(false);
+        return;
       }
+
+      const data = results.map(({ data }) => data) as any[];
+      const [profile, skills, projects, research, researchMetrics, cpSettings, cpTopics, thinkCards, heatmapDays, teaching, siteSettings] = data;
+      setContent({
+        profile: profile ?? defaultContent.profile,
+        skills: skills ?? [],
+        projects: projects ?? [],
+        research: { ...(research ?? defaultContent.research), metrics: researchMetrics ?? [] },
+        cpSettings: cpSettings ?? defaultContent.cpSettings,
+        cpTopics: cpTopics ?? [],
+        thinkCards: thinkCards ?? [],
+        heatmapDays: heatmapDays ?? [],
+        teaching: teaching ?? defaultContent.teaching,
+        siteSettings: siteSettings ?? defaultContent.siteSettings,
+      });
+      setLoading(false);
     };
 
     load().catch(() => {
@@ -56,8 +56,15 @@ export function useContent() {
       }
     });
 
-    return () => { cancelled = true; };
+    const channel = supabase.channel("portfolio-content-live").on("postgres_changes", { event: "*", schema: "public" }, () => {
+      load().catch(() => {
+        if (!cancelled) setLoading(false);
+      });
+    }).subscribe();
+
+    return () => { cancelled = true; void supabase.removeChannel(channel); };
   }, []);
 
   return { content, loading };
 }
+
