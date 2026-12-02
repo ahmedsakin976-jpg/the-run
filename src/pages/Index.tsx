@@ -3,33 +3,23 @@ import { ArrowDown, ArrowUpRight, Menu, Moon, Sun } from "lucide-react";
 import "@/components/CheckpointContent.css";
 import "@/components/CompeteCheckpoint.css";
 import "@/components/FinishCheckpoint.css";
+import "@/components/ContentLoading.css";
 import CompeteCheckpoint from "@/components/CompeteCheckpoint";
 import FinishCheckpoint from "@/components/FinishCheckpoint";
+import { useContent } from "@/hooks/useContent";
 
-const checkpoints = ["Start", "Learn", "Build", "Research", "Compete", "Teach", "Finish"];
 const pathShape = "M90 0 C90 55 24 48 24 112 S156 175 156 238 S24 302 24 365 S156 430 156 492 S24 555 24 620 S156 680 156 746 S24 810 24 874 S90 940 90 1000";
-const skills = ["C++", "JavaScript", "Python", "Dart (exploring)", "React", "Node.js", "Next.js", "Supabase", "MySQL", "OpenCV", "Scikit-learn", "CNNs"];
-const skillLevels: Record<string, number> = { "C++": 70, JavaScript: 75, Python: 72, "Dart (exploring)": 35, React: 72, "Node.js": 68, "Next.js": 62, Supabase: 67, MySQL: 65, OpenCV: 48, "Scikit-learn": 52, CNNs: 45 };
-const projects = [
-  { title: "Educational Institution Management and Analytics", stack: "React · Vite · Node.js · Express · MySQL" },
-  { title: "Binary Academy Management System", stack: "React · TypeScript · Supabase · Edge Functions" },
-  { title: "Binary Academy Orientation System", stack: "Next.js · Supabase · React Hook Form · Zod · Google Apps Script" },
-  { title: "Tele-Sales CRM", stack: "Vanilla JS · Supabase Auth · PostgreSQL · RLS · Realtime" },
-];
-const metrics = [
-  { label: "Accuracy", standard: 79.01, weighted: 83.97 },
-  { label: "Precision", standard: 75.05, weighted: 79.96 },
-  { label: "Sensitivity", standard: 99.49, weighted: 99.23 },
-  { label: "Specificity", standard: 44.87, weighted: 58.55 },
-  { label: "F1", standard: 85.56, weighted: 88.56 },
-  { label: "AUC", standard: 89.84, weighted: 91.08 },
-];
 
 const Index = () => {
+  const { content, loading } = useContent();
+  const checkpoints = content.siteSettings.section_order.filter((section: string) => !content.siteSettings.hidden_sections.includes(section));
+  const skills = content.skills;
+  const projects = content.projects;
+  const metrics = content.research.metrics;
   const [progress, setProgress] = useState(0);
   const [activeSection, setActiveSection] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<"dark" | "light">(content.siteSettings.default_theme === "light" ? "light" : "dark");
   const [typedRole, setTypedRole] = useState("");
   const [nameReady, setNameReady] = useState(false);
   const [metricProgress, setMetricProgress] = useState(0);
@@ -93,7 +83,7 @@ const Index = () => {
   useEffect(() => {
     // Assemble the displayed name with a binary prelude, then type and erase each role in sequence.
     const assembly = window.setTimeout(() => setNameReady(true), 850);
-    const roles = ["Researcher", "Engineer", "Teacher"];
+    const roles = content.profile.roles;
     let roleIndex = 0;
     let letter = 0;
     let deleting = false;
@@ -109,7 +99,11 @@ const Index = () => {
     };
     timer = window.setTimeout(type, 500);
     return () => { window.clearTimeout(assembly); window.clearTimeout(timer); };
-  }, []);
+  }, [content.profile.roles]);
+
+  useEffect(() => {
+    setTheme(content.siteSettings.default_theme === "light" ? "light" : "dark");
+  }, [content.siteSettings.default_theme]);
 
   useEffect(() => {
     // Count research metrics up only when that checkpoint is active.
@@ -209,10 +203,11 @@ const Index = () => {
   const scrollToSection = (index: number) => sectionRefs.current[index]?.scrollIntoView({ behavior: reducedMotion.current ? "auto" : "smooth", block: "start" });
 
   return (
-    <main className={`run-page min-h-screen overflow-hidden ${theme === "light" ? "light-theme" : ""}`}>
+    <main className={`run-page min-h-screen overflow-hidden ${theme === "light" ? "light-theme" : ""}`} style={{ "--cyan": content.siteSettings.accent_color } as React.CSSProperties}>
+      {loading && <div className="content-loading" role="status" aria-label="Loading portfolio content"><div className="loading-skeleton"><i /><i /><i /><i /></div></div>}
       <header className="site-header">
         <a className="brand" href="#start" aria-label="Binary Academy home"><span className="brand-mark"><b>B</b><i>0</i><em>1</em></span><span className="brand-copy">BINARY<span>ACADEMY</span></span></a>
-        <span className="header-note">A PERSONAL RUN / 2025</span>
+        <span className="header-note">{content.siteSettings.site_label}</span>
         <button className="theme-toggle" type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>{theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}</button>
         <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation"><Menu size={20} /></button>
         <nav className={menuOpen ? "top-nav open" : "top-nav"}>{checkpoints.map((item) => <a key={item} href={`#${item.toLowerCase()}`} onClick={() => setMenuOpen(false)}>{item}</a>)}</nav>
@@ -227,9 +222,9 @@ const Index = () => {
       <div className="track-content">
         <section id="start" ref={(node) => { sectionRefs.current[0] = node; heroRef.current = node; }} className="checkpoint hero-checkpoint arrived">
           <canvas className="binary-canvas" ref={canvasRef} aria-hidden="true" />
-          <div className="hero-grid"><div className="hero-copy"><div className="eyebrow"><span className="live-dot" /> PORTFOLIO / 001 — BANGLADESH</div><h1>THE<br /><span>RUN</span><sup>01</sup></h1><p className={`hero-name ${nameReady ? "name-ready" : ""}`}><span className="name-digits" aria-hidden="true">01001101 01100100 00101110</span><span>Md. Shahriyar Ahmed</span></p><p className="hero-sub"><span className="typed-role">{typedRole}</span><i className="typing-caret">|</i></p><div className="hero-actions"><a className="start-link magnetic-button" href="#learn">Explore the track <ArrowDown size={16} /></a><span>SCROLL TO MOVE</span></div></div>
+          <div className="hero-grid"><div className="hero-copy"><div className="eyebrow"><span className="live-dot" /> PORTFOLIO / 001 — BANGLADESH</div><h1>THE<br /><span>RUN</span><sup>01</sup></h1><p className={`hero-name ${nameReady ? "name-ready" : ""}`}><span className="name-digits" aria-hidden="true">01001101 01100100 00101110</span><span>{content.profile.name}</span></p><p className="hero-sub"><span className="typed-role">{typedRole}</span><i className="typing-caret">|</i></p><div className="hero-actions"><a className="start-link magnetic-button" href="#learn">Explore the track <ArrowDown size={16} /></a><span>SCROLL TO MOVE</span></div></div>
             <div className="hero-visual"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="visual-center"><span className="big-binary">B<span>0</span><b>1</b></span><span className="visual-caption">A SYSTEM IN MOTION</span></div><span className="visual-coordinate">24°52' N<br />90°43' E</span><span className="visual-index">FIG. 01 / THE RUNNER</span></div></div>
-          <div className="hero-footer"><span>COMPUTER SCIENCE & ENGINEERING</span><span>NETROKONA UNIVERSITY, BANGLADESH</span><span>3RD YEAR <b>●</b></span></div>
+          <div className="hero-footer"><span>{content.profile.bio}</span><span>{content.profile.name}</span><span>{content.profile.roles.join(" / ")} <b>●</b></span></div>
         </section>
         {checkpoints.slice(1).map((title, index) => {
           const sectionNumber = index + 1;
@@ -238,12 +233,12 @@ const Index = () => {
             <div className="section-main">
               <div className="section-topline"><span>CHECKPOINT / 0{index + 2}</span><span>BINARY ACADEMY <b>·</b> THE RUN</span></div>
               <h2>{title}<sup>0{index + 2}</sup></h2>
-              {title === "Learn" && <div className="skill-grid">{skills.map((skill) => <div className="skill-badge" key={skill} style={{ "--skill-level": `${skillLevels[skill]}%` } as React.CSSProperties}><span>{skill}</span><small>[LEVEL]</small><i /></div>)}</div>}
-              {title === "Build" && <div className="project-grid">{projects.map((project, projectIndex) => <article className="project-card" key={project.title} onMouseMove={(event) => { const box = event.currentTarget.getBoundingClientRect(); const x = event.clientX - box.left; const y = event.clientY - box.top; event.currentTarget.style.setProperty("--glow-x", `${x}px`); event.currentTarget.style.setProperty("--glow-y", `${y}px`); event.currentTarget.style.transform = `perspective(700px) rotateX(${((y / box.height) - .5) * -7}deg) rotateY(${((x / box.width) - .5) * 7}deg)`; }} onMouseLeave={(event) => { event.currentTarget.style.transform = "perspective(700px) rotateX(0deg) rotateY(0deg)"; }}><span className="project-number">0{projectIndex + 1} / PROJECT</span><h3>{project.title}</h3><p className="project-stack">{project.stack}</p><div className="project-links"><a href="#build">[GITHUB LINK] <ArrowUpRight size={12} /></a><a href="#build">[LIVE DEMO LINK] <ArrowUpRight size={12} /></a></div></article>)}</div>}
-              {title === "Research" && <div className="research-block"><p className="research-title">Pediatric chest X-ray pneumonia classification with ResNet-18: Standard CE vs Class-Weighted CE</p><span className="manuscript-label">MANUSCRIPT IN PREPARATION</span><div className="metric-legend"><span><i className="standard-key" /> Standard</span><span><i className="weighted-key" /> Weighted</span></div><div className="metric-list">{metrics.map((metric) => <div className="metric-row" key={metric.label}><div className="metric-heading"><b>{metric.label}</b><span>{(metric.standard * metricProgress).toFixed(2)} <i>/</i> {(metric.weighted * metricProgress).toFixed(2)}</span></div><div className="metric-track"><i className="metric-standard" style={{ width: `${metric.standard * metricProgress}%` }} /><i className="metric-weighted" style={{ width: `${metric.weighted * metricProgress}%` }} /></div></div>)}</div><p className="research-takeaway">Weighted loss raised specificity from <b>44.87%</b> to <b>58.55%</b> while keeping sensitivity above <b>99%</b>.</p></div>}
-              {title === "Teach" && <div className="teach-block"><div className="academy-logo" aria-label="Binary Academy"><span>B</span><i>0</i><b>1</b></div><p className="teach-description">Binary Academy <span>·</span> HSC ICT coaching in Netrokona</p><p className="teach-bangla">Concept বোঝো, Marks আসবেই.<br />শিখো বুঝে, মুখস্থ নয়.</p><a className="academy-link magnetic-button" href="https://binaryacademy.lovable.app/" target="_blank" rel="noreferrer">Visit Binary Academy <ArrowUpRight size={15} /></a></div>}
-              {title === "Compete" && <CompeteCheckpoint />}
-              {title === "Finish" && <FinishCheckpoint />}
+              {title === "Learn" && <div className="skill-grid">{skills.map((skill) => <div className="skill-badge" key={skill.id} style={{ "--skill-level": `${skill.level === null ? 0 : skill.level * 20}%` } as React.CSSProperties}><span>{skill.name}</span><small>{skill.level === null ? "[LEVEL]" : `${skill.level}/5`}</small><i /></div>)}</div>}
+              {title === "Build" && <div className="project-grid">{projects.filter((project) => project.visible).map((project, projectIndex) => <article className="project-card" key={project.id} onMouseMove={(event) => { const box = event.currentTarget.getBoundingClientRect(); const x = event.clientX - box.left; const y = event.clientY - box.top; event.currentTarget.style.setProperty("--glow-x", `${x}px`); event.currentTarget.style.setProperty("--glow-y", `${y}px`); event.currentTarget.style.transform = `perspective(700px) rotateX(${((y / box.height) - .5) * -7}deg) rotateY(${((x / box.width) - .5) * 7}deg)`; }} onMouseLeave={(event) => { event.currentTarget.style.transform = "perspective(700px) rotateX(0deg) rotateY(0deg)"; }}><span className="project-number">0{projectIndex + 1} / {project.status}</span><h3>{project.title}</h3><p>{project.description}</p><p className="project-stack">{project.stack.join(" · ")}</p><div className="project-links"><a href={project.github_url?.startsWith("http") ? project.github_url : "#build"}>{project.github_url} <ArrowUpRight size={12} /></a><a href={project.demo_url?.startsWith("http") ? project.demo_url : "#build"}>{project.demo_url} <ArrowUpRight size={12} /></a></div></article>)}</div>}
+              {title === "Research" && <div className="research-block"><p className="research-title">{content.research.title}</p><span className="manuscript-label">{content.research.status_label}</span><div className="metric-legend"><span><i className="standard-key" /> Standard</span><span><i className="weighted-key" /> Weighted</span></div><div className="metric-list">{metrics.map((metric) => <div className="metric-row" key={metric.id}><div className="metric-heading"><b>{metric.label}</b><span>{(metric.standard_value * metricProgress).toFixed(2)} <i>/</i> {(metric.weighted_value * metricProgress).toFixed(2)}</span></div><div className="metric-track"><i className="metric-standard" style={{ width: `${metric.standard_value * metricProgress}%` }} /><i className="metric-weighted" style={{ width: `${metric.weighted_value * metricProgress}%` }} /></div></div>)}</div><p className="research-takeaway">{content.research.takeaway}</p></div>}
+              {title === "Teach" && <div className="teach-block"><div className="academy-logo" aria-label="Binary Academy"><span>B</span><i>0</i><b>1</b></div><p className="teach-description">{content.teaching.description}</p><p className="teach-bangla">{content.teaching.tagline_1}<br />{content.teaching.tagline_2}</p><a className="academy-link magnetic-button" href={content.teaching.link} target="_blank" rel="noreferrer">Visit Binary Academy <ArrowUpRight size={15} /></a></div>}
+              {title === "Compete" && <CompeteCheckpoint settings={content.cpSettings} topics={content.cpTopics} thinkCards={content.thinkCards} heatmapDays={content.heatmapDays} handle={content.profile.codeforces_handle} />}
+              {title === "Finish" && <FinishCheckpoint profile={content.profile} nextStop={content.siteSettings.next_stop} />}
               <div className="section-bottom"><span>{title === "Learn" ? "SKILLS / [LEVEL]" : title === "Build" ? "SELECTED BUILDS" : title === "Research" ? "MODEL COMPARISON" : title === "Teach" ? "LEARN WITH BINARY ACADEMY" : title === "Compete" ? "CODEFORCES / LIVE OR SAVED DATA" : title === "Finish" ? "RUN COMPLETE / NEXT CHAPTER" : "CONTENT IN PROGRESS"}</span><a className="magnetic-button" href={index === checkpoints.length - 2 ? "#start" : `#${checkpoints[index + 2].toLowerCase()}`} aria-label="Next checkpoint"><ArrowUpRight size={17} /></a></div>
             </div><div className="side-code">0{index + 2} / 07</div>
           </section>;
