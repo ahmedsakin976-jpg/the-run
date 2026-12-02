@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUpRight, Menu } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Menu, Moon, Sun } from "lucide-react";
 
 const checkpoints = ["Start", "Learn", "Build", "Research", "Compete", "Teach", "Finish"];
 const pathShape = "M90 0 C90 55 24 48 24 112 S156 175 156 238 S24 302 24 365 S156 430 156 492 S24 555 24 620 S156 680 156 746 S24 810 24 874 S90 940 90 1000";
@@ -8,9 +8,15 @@ const Index = () => {
   const [progress, setProgress] = useState(0);
   const [activeSection, setActiveSection] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [typedRole, setTypedRole] = useState("");
+  const [nameReady, setNameReady] = useState(false);
   const pathRef = useRef<SVGPathElement>(null);
+  const heroRef = useRef<HTMLElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const cursorDotRef = useRef<HTMLDivElement>(null);
+  const cursorRingRef = useRef<HTMLDivElement>(null);
   const runnerRef = useRef<HTMLDivElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
   const sectionRefs = useRef<(HTMLElement | null)[]>([]);
   const checkpointRefs = useRef<(SVGCircleElement | null)[]>([]);
   const animationFrame = useRef(0);
@@ -18,29 +24,109 @@ const Index = () => {
   const reducedMotion = useRef(false);
 
   useEffect(() => {
-    // Measure the actual SVG path and cache checkpoint positions once the layout exists.
+    // Render falling binary while the hero is visible and the browser tab is active.
+    const canvas = canvasRef.current;
+    const hero = heroRef.current;
+    const context = canvas?.getContext("2d");
+    if (!canvas || !hero || !context) return;
+    let frame = 0;
+    let active = true;
+    let width = 0;
+    let height = 0;
+    let mouseX = -1000;
+    let mouseY = -1000;
+    let columns: { x: number; y: number; speed: number }[] = [];
+    const resize = () => {
+      const bounds = hero.getBoundingClientRect();
+      const scale = window.devicePixelRatio || 1;
+      width = bounds.width;
+      height = bounds.height;
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      context.setTransform(scale, 0, 0, scale, 0, 0);
+      columns = Array.from({ length: Math.ceil(width / 19) }, (_, index) => ({ x: index * 19, y: Math.random() * height, speed: .45 + Math.random() * 1.1 }));
+    };
+    const onMouse = (event: MouseEvent) => { const bounds = canvas.getBoundingClientRect(); mouseX = event.clientX - bounds.left; mouseY = event.clientY - bounds.top; };
+    const draw = () => {
+      if (!active || document.hidden) { frame = 0; return; }
+      context.clearRect(0, 0, width, height);
+      context.font = '500 12px "DM Mono", monospace';
+      columns.forEach((column, index) => {
+        const lean = Math.max(0, 1 - Math.hypot(mouseX - column.x, mouseY - column.y) / 150);
+        context.globalAlpha = .12 + (index % 4) * .035;
+        context.fillStyle = index % 5 === 0 ? "#19d5f2" : "#5683ba";
+        context.fillText(Math.random() > .5 ? "0" : "1", column.x + (column.x - mouseX) * lean * .19, column.y);
+        column.y = column.y > height + 20 ? -10 : column.y + column.speed;
+      });
+      context.globalAlpha = 1;
+      frame = requestAnimationFrame(draw);
+    };
+    const visibility = () => { if (document.hidden) { cancelAnimationFrame(frame); frame = 0; } else if (active && !frame) frame = requestAnimationFrame(draw); };
+    const observer = new IntersectionObserver(([entry]) => { active = entry.isIntersecting; if (!active) { cancelAnimationFrame(frame); frame = 0; } else if (!document.hidden && !frame) frame = requestAnimationFrame(draw); }, { threshold: .05 });
+    resize(); observer.observe(hero); window.addEventListener("resize", resize); canvas.addEventListener("mousemove", onMouse); document.addEventListener("visibilitychange", visibility);
+    frame = requestAnimationFrame(draw);
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); window.removeEventListener("resize", resize); canvas.removeEventListener("mousemove", onMouse); document.removeEventListener("visibilitychange", visibility); };
+  }, []);
+
+  useEffect(() => {
+    // Assemble the displayed name with a binary prelude, then type and erase each role in sequence.
+    const assembly = window.setTimeout(() => setNameReady(true), 850);
+    const roles = ["Researcher", "Engineer", "Teacher"];
+    let roleIndex = 0;
+    let letter = 0;
+    let deleting = false;
+    let timer = 0;
+    const type = () => {
+      const current = roles[roleIndex];
+      letter += deleting ? -1 : 1;
+      setTypedRole(current.slice(0, letter));
+      let delay = deleting ? 58 : 105;
+      if (!deleting && letter === current.length) { deleting = true; delay = 1150; }
+      else if (deleting && letter === 0) { deleting = false; roleIndex = (roleIndex + 1) % roles.length; delay = 300; }
+      timer = window.setTimeout(type, delay);
+    };
+    timer = window.setTimeout(type, 500);
+    return () => { window.clearTimeout(assembly); window.clearTimeout(timer); };
+  }, []);
+
+  useEffect(() => {
+    // The pointer effects are installed only for fine pointers; magnetic offset is clamped to 8px.
+    if (!window.matchMedia("(pointer: fine)").matches) return;
+    const dot = cursorDotRef.current;
+    const ring = cursorRingRef.current;
+    if (!dot || !ring) return;
+    let x = 0, y = 0, ringX = 0, ringY = 0, frame = 0;
+    const targets = Array.from(document.querySelectorAll<HTMLElement>("a, button"));
+    const trail = () => { ringX += (x - ringX) * .18; ringY += (y - ringY) * .18; ring.style.transform = `translate3d(${ringX}px,${ringY}px,0)`; if (Math.abs(x - ringX) + Math.abs(y - ringY) > .5) frame = requestAnimationFrame(trail); else frame = 0; };
+    const move = (event: MouseEvent) => { x = event.clientX; y = event.clientY; dot.style.transform = `translate3d(${x}px,${y}px,0)`; if (!frame) frame = requestAnimationFrame(trail); };
+    const magneticMove = (event: Event) => { const target = event.currentTarget as HTMLElement; const bounds = target.getBoundingClientRect(); const pointer = event as MouseEvent; target.style.setProperty("--mag-x", `${Math.max(-8, Math.min(8, (pointer.clientX - bounds.left - bounds.width / 2) * .08))}px`); target.style.setProperty("--mag-y", `${Math.max(-8, Math.min(8, (pointer.clientY - bounds.top - bounds.height / 2) * .08))}px`); };
+    const magneticReset = (event: Event) => { const target = event.currentTarget as HTMLElement; target.style.setProperty("--mag-x", "0px"); target.style.setProperty("--mag-y", "0px"); };
+    const enter = () => ring.classList.add("cursor-ring-active");
+    const leave = () => ring.classList.remove("cursor-ring-active");
+    targets.forEach((target) => { target.addEventListener("mousemove", magneticMove); target.addEventListener("mouseleave", magneticReset); target.addEventListener("mouseenter", enter); target.addEventListener("mouseleave", leave); });
+    window.addEventListener("mousemove", move);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener("mousemove", move); targets.forEach((target) => { target.removeEventListener("mousemove", magneticMove); target.removeEventListener("mouseleave", magneticReset); target.removeEventListener("mouseenter", enter); target.removeEventListener("mouseleave", leave); }); };
+  }, []);
+
+  useEffect(() => {
+    // Measure the actual SVG path and cache its length for scroll-linked movement.
     const path = pathRef.current;
     if (!path) return;
     let length = path.getTotalLength();
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     reducedMotion.current = media.matches;
-
     const update = () => {
       cancelAnimationFrame(animationFrame.current);
       animationFrame.current = requestAnimationFrame(() => {
         const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
         const nextProgress = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
         setProgress(nextProgress);
-
-        // Convert the measured path point into viewport coordinates for the fixed runner token.
         const point = path.getPointAtLength(length * nextProgress);
         const matrix = path.getScreenCTM();
         if (matrix && runnerRef.current) {
           const screenPoint = new DOMPoint(point.x, point.y).matrixTransform(matrix);
           runnerRef.current.style.transform = `translate3d(${screenPoint.x}px, ${screenPoint.y}px, 0) translate(-50%, -50%)`;
         }
-
-        // Keep the nearest checkpoint lit; reduced motion snaps precisely to its measured point.
         const nearest = Math.min(checkpoints.length - 1, Math.round(nextProgress * (checkpoints.length - 1)));
         setActiveSection(nearest);
         const runnerLength = reducedMotion.current ? (length * nearest) / (checkpoints.length - 1) : length * nextProgress;
@@ -50,7 +136,6 @@ const Index = () => {
           const screenPoint = new DOMPoint(snapPoint.x, snapPoint.y).matrixTransform(matrix);
           runnerRef.current.style.transform = `translate3d(${screenPoint.x}px, ${screenPoint.y}px, 0) translate(-50%, -50%)`;
         }
-
         if (nearest !== lastCheckpoint.current) {
           if (lastCheckpoint.current >= 0) checkpointRefs.current[lastCheckpoint.current]?.classList.remove("checkpoint-arrive");
           checkpointRefs.current[nearest]?.classList.remove("checkpoint-arrive");
@@ -60,8 +145,7 @@ const Index = () => {
         }
       });
     };
-
-    // A straight path on compact screens keeps the track clear and legible.
+    // On compact screens the continuous route is simplified to a straight vertical line.
     const setMobilePath = () => {
       path.setAttribute("d", window.matchMedia("(max-width: 620px)").matches ? "M90 0 L90 1000" : pathShape);
       length = path.getTotalLength();
@@ -81,63 +165,39 @@ const Index = () => {
     const observer = new IntersectionObserver((entries) => {
       const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
       if (visible) setActiveSection(sectionRefs.current.indexOf(visible.target as HTMLElement));
-    }, { rootMargin: "-30% 0px -45% 0px", threshold: [0, 0.2, 0.5] });
+    }, { rootMargin: "-30% 0px -45% 0px", threshold: [0, .2, .5] });
     sectionRefs.current.forEach((section) => section && observer.observe(section));
-
-    return () => {
-      cancelAnimationFrame(animationFrame.current);
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", setMobilePath);
-      media.removeEventListener("change", onMotionChange);
-      observer.disconnect();
-    };
+    return () => { cancelAnimationFrame(animationFrame.current); window.removeEventListener("scroll", update); window.removeEventListener("resize", setMobilePath); media.removeEventListener("change", onMotionChange); observer.disconnect(); };
   }, []);
 
-  const scrollToSection = (index: number) => {
-    sectionRefs.current[index]?.scrollIntoView({ behavior: reducedMotion.current ? "auto" : "smooth", block: "start" });
-  };
+  const scrollToSection = (index: number) => sectionRefs.current[index]?.scrollIntoView({ behavior: reducedMotion.current ? "auto" : "smooth", block: "start" });
 
   return (
-    <main className="run-page min-h-screen overflow-hidden">
+    <main className={`run-page min-h-screen overflow-hidden ${theme === "light" ? "light-theme" : ""}`}>
       <header className="site-header">
         <a className="brand" href="#start" aria-label="Binary Academy home"><span className="brand-mark"><b>B</b><i>0</i><em>1</em></span><span className="brand-copy">BINARY<span>ACADEMY</span></span></a>
         <span className="header-note">A PERSONAL RUN / 2025</span>
+        <button className="theme-toggle" type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>{theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}</button>
         <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation"><Menu size={20} /></button>
-        <nav className={menuOpen ? "top-nav open" : "top-nav"}>{checkpoints.map((item, index) => <a key={item} href={`#${item.toLowerCase()}`} onClick={() => setMenuOpen(false)}>{item}</a>)}</nav>
+        <nav className={menuOpen ? "top-nav open" : "top-nav"}>{checkpoints.map((item) => <a key={item} href={`#${item.toLowerCase()}`} onClick={() => setMenuOpen(false)}>{item}</a>)}</nav>
       </header>
 
       {/* One continuous SVG path supplies the dim track, travelled glow, and measured checkpoint rings. */}
-      <div className="track-rail" ref={trackRef} aria-hidden="true">
-        <svg className="track-svg" viewBox="0 0 180 1000" preserveAspectRatio="none">
-          <path ref={pathRef} className="track-base" d={pathShape} />
-          <path className="track-progress" pathLength="1000" d={pathShape} />
-          {checkpoints.map((_, index) => {
-            const point = { x: 90, y: (1000 * index) / (checkpoints.length - 1) };
-            return <circle key={index} ref={(node) => { checkpointRefs.current[index] = node; }} className="track-checkpoint" data-index={index} cx={point.x} cy={point.y} r="7" />;
-          })}
-        </svg>
-      </div>
+      <div className="track-rail" aria-hidden="true"><svg className="track-svg" viewBox="0 0 180 1000" preserveAspectRatio="none"><path ref={pathRef} className="track-base" d={pathShape} /><path className="track-progress" pathLength="1000" d={pathShape} />{checkpoints.map((_, index) => <circle key={index} ref={(node) => { checkpointRefs.current[index] = node; }} className="track-checkpoint" data-index={index} cx="90" cy={(1000 * index) / 6} r="7" />)}</svg></div>
       <div className="runner-token" ref={runnerRef} aria-hidden="true">1</div>
-
-      {/* Fixed dot navigation stays available while reading and scrolls directly to each checkpoint. */}
-      <nav className="track-dots" aria-label="Portfolio checkpoints">
-        {checkpoints.map((item, index) => <button key={item} type="button" className={activeSection === index ? "track-dot active" : "track-dot"} onClick={() => scrollToSection(index)} aria-label={`Go to ${item}`} aria-current={activeSection === index ? "location" : undefined}><span>{item}</span></button>)}
-      </nav>
+      <nav className="track-dots" aria-label="Portfolio checkpoints">{checkpoints.map((item, index) => <button key={item} type="button" className={activeSection === index ? "track-dot active" : "track-dot"} onClick={() => scrollToSection(index)} aria-label={`Go to ${item}`} aria-current={activeSection === index ? "location" : undefined}><span>{item}</span></button>)}</nav>
+      <div className="cursor-dot" ref={cursorDotRef} aria-hidden="true" /><div className="cursor-ring" ref={cursorRingRef} aria-hidden="true" />
 
       <div className="track-content">
-        <section id="start" ref={(node) => { sectionRefs.current[0] = node; }} className="checkpoint hero-checkpoint">
-          <div className="hero-grid"><div className="hero-copy"><div className="eyebrow"><span className="live-dot" /> PORTFOLIO / 001 — BANGLADESH</div><h1>THE<br /><span>RUN</span><sup>01</sup></h1><p className="hero-name">Md. Shahriyar Ahmed</p><p className="hero-sub">Researcher <i>/</i> Engineer <i>/</i> Teacher</p><div className="hero-actions"><a className="start-link" href="#learn">Explore the track <ArrowDown size={16} /></a><span>SCROLL TO MOVE</span></div></div>
+        <section id="start" ref={(node) => { sectionRefs.current[0] = node; heroRef.current = node; }} className="checkpoint hero-checkpoint">
+          <canvas className="binary-canvas" ref={canvasRef} aria-hidden="true" />
+          <div className="hero-grid"><div className="hero-copy"><div className="eyebrow"><span className="live-dot" /> PORTFOLIO / 001 — BANGLADESH</div><h1>THE<br /><span>RUN</span><sup>01</sup></h1><p className={`hero-name ${nameReady ? "name-ready" : ""}`}><span className="name-digits" aria-hidden="true">01001101 01100100 00101110</span><span>Md. Shahriyar Ahmed</span></p><p className="hero-sub"><span className="typed-role">{typedRole}</span><i className="typing-caret">|</i></p><div className="hero-actions"><a className="start-link magnetic-button" href="#learn">Explore the track <ArrowDown size={16} /></a><span>SCROLL TO MOVE</span></div></div>
             <div className="hero-visual"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="visual-center"><span className="big-binary">B<span>0</span><b>1</b></span><span className="visual-caption">A SYSTEM IN MOTION</span></div><span className="visual-coordinate">24°52' N<br />90°43' E</span><span className="visual-index">FIG. 01 / THE RUNNER</span></div></div>
           <div className="hero-footer"><span>COMPUTER SCIENCE & ENGINEERING</span><span>NETROKONA UNIVERSITY, BANGLADESH</span><span>3RD YEAR <b>●</b></span></div>
         </section>
-
-        {checkpoints.slice(1).map((title, index) => (
-          <section id={title.toLowerCase()} ref={(node) => { sectionRefs.current[index + 1] = node; }} className={`checkpoint section-${index + 1}`} key={title}>
-            <div className="section-marker"><span>0{index + 2}</span><i /></div><div className="section-main"><div className="section-topline"><span>CHECKPOINT / 0{index + 2}</span><span>BINARY ACADEMY <b>·</b> THE RUN</span></div><h2>{title}<sup>0{index + 2}</sup></h2><div className="placeholder-line"><span className="placeholder-bracket">[</span><p>[PLACEHOLDER]</p><span className="placeholder-bracket">]</span></div><div className="section-bottom"><span>CONTENT IN PROGRESS</span><a href={index === checkpoints.length - 2 ? "#start" : `#${checkpoints[index + 2].toLowerCase()}`} aria-label="Next checkpoint"><ArrowUpRight size={17} /></a></div></div><div className="side-code">0{index + 2} / 07</div>
-          </section>
-        ))}
+        {checkpoints.slice(1).map((title, index) => <section id={title.toLowerCase()} ref={(node) => { sectionRefs.current[index + 1] = node; }} className={`checkpoint section-${index + 1}`} key={title}><div className="section-marker"><span>0{index + 2}</span><i /></div><div className="section-main"><div className="section-topline"><span>CHECKPOINT / 0{index + 2}</span><span>BINARY ACADEMY <b>·</b> THE RUN</span></div><h2>{title}<sup>0{index + 2}</sup></h2><div className="placeholder-line"><span className="placeholder-bracket">[</span><p>[PLACEHOLDER]</p><span className="placeholder-bracket">]</span></div><div className="section-bottom"><span>CONTENT IN PROGRESS</span><a className="magnetic-button" href={index === checkpoints.length - 2 ? "#start" : `#${checkpoints[index + 2].toLowerCase()}`} aria-label="Next checkpoint"><ArrowUpRight size={17} /></a></div></div><div className="side-code">0{index + 2} / 07</div></section>)}
       </div>
-      <footer className="site-footer"><a className="brand" href="#start"><span className="brand-mark"><b>B</b><i>0</i><em>1</em></span><span className="brand-copy">BINARY<span>ACADEMY</span></span></a><span>END OF TRACK <b>—</b> KEEP MOVING</span><a href="#start" className="back-top">BACK TO START ↑</a></footer>
+      <footer className="site-footer"><a className="brand" href="#start"><span className="brand-mark"><b>B</b><i>0</i><em>1</em></span><span className="brand-copy">BINARY<span>ACADEMY</span></span></a><span>END OF TRACK <b>—</b> KEEP MOVING</span><a href="#start" className="back-top magnetic-button">BACK TO START ↑</a></footer>
       <div className="progress-label" aria-hidden="true">RUN PROGRESS <b>{Math.round(progress * 100).toString().padStart(2, "0")}%</b></div>
     </main>
   );
