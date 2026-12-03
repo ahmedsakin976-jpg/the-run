@@ -1,0 +1,273 @@
+/* Preloader.css — "The Starting Gun" preloader. Isolated styles. */
+
+.preloader-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--navy);
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  font-family: var(--display);
+  overflow: hidden;
+  will-change: transform, opacity;
+}
+
+/* Live region for screen readers */
+.preloader-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+  white-space: nowrap;
+}
+
+/* Canvas for binary particles */
+.preloader-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Branding mark (B/0/1 motif) */
+.preloader-brand {
+  position: absolute;
+  top: 18%;
+  z-index: 10;
+  display: flex;
+  gap: 4px;
+  align-items: baseline;
+  color: var(--cyan);
+  pointer-events: none;
+}
+
+.preloader-brand b {
+  font: 700 22px var(--display);
+  color: var(--ink);
+}
+
+.preloader-brand i {
+  font: 700 22px var(--display);
+  font-style: normal;
+  color: var(--electric);
+}
+
+.preloader-brand em {
+  font: 700 22px var(--display);
+  font-style: normal;
+  color: var(--cyan);
+}
+
+/* Track line */
+.preloader-track {
+  position: relative;
+  z-index: 10;
+  width: 64%;
+  max-width: 520px;
+  height: 4px;
+  background: rgba(25, 213, 242, 0.12);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 28px;
+}
+
+.preloader-track-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  background: var(--cyan);
+  width: 0%;
+  box-shadow: 0 0 14px rgba(25, 213, 242, 0.7);
+  will-change: width;
+}
+
+/* Percentage counter */
+.preloader-counter {
+  position: relative;
+  z-index: 10;
+  font: 700 60px var(--display);
+  color: var(--ink);
+  line-height: 1;
+  margin-bottom: 10px;
+  will-change: transform, opacity;
+}
+
+/* Status line */
+.preloader-status {
+  position: relative;
+  z-index: 10;
+  font: 11px var(--mono);
+  color: var(--muted);
+  letter-spacing: 0.14em;
+  will-change: transform, opacity;
+}
+
+/* Runner token (cyan "1" in a circle) */
+.preloader-runner {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 20;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #092331;
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  font: 700 14px var(--mono);
+  box-shadow: 0 0 14px rgba(25, 213, 242, 0.55), inset 0 0 9px rgba(25, 213, 242, 0.12);
+  pointer-events: none;
+  will-change: left, transform, box-shadow;
+}
+
+.preloader-runner.pulse {
+  box-shadow: 0 0 26px rgba(25, 213, 242, 0.95), 0 0 44px rgba(25, 213, 242, 0.55), inset 0 0 14px rgba(25, 213, 242, 0.35);
+}
+
+.preloader-runner.fade-out {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.6);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+/* Countdown number: scale in and fade out (transform + opacity only) */
+.preloader-countdown {
+  position: relative;
+  z-index: 10;
+  font: 700 110px var(--display);
+  color: var(--cyan);
+  line-height: 1;
+  text-align: center;
+  opacity: 0;
+  transform: scale(0.4);
+  will-change: opacity, transform;
+}
+
+.preloader-countdown[data-value] {
+  animation: countdownPulse 0.3s ease-out forwards;
+}
+
+@keyframes countdownPulse {
+  0% { opacity: 0; transform: scale(0.4); }
+  45% { opacity: 1; transform: scale(1.05); }
+  100% { opacity: 0; transform: scale(0.4); }
+}
+
+/* Gate: two halves slide apart (ease-in-out) */
+.preloader-gate {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+
+.preloader-gate-half {
+  flex: 1;
+  background: var(--navy);
+  position: relative;
+  will-change: transform;
+}
+
+.preloader-gate-half.top {
+  transform: translateY(0);
+  transition: transform 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.preloader-gate-half.bottom {
+  transform: translateY(0);
+  transition: transform 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.preloader-gate[data-state="opening"] .preloader-gate-half.top {
+  transform: translateY(-100%);
+}
+
+.preloader-gate[data-state="opening"] .preloader-gate-half.bottom {
+  transform: translateY(100%);
+}
+
+/* Skip button (bottom right, visible keyboard focus) */
+.preloader-skip {
+  position: absolute;
+  bottom: 28px;
+  right: 28px;
+  z-index: 100;
+  background: transparent;
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  padding: 10px 18px;
+  font: 700 11px var(--mono);
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.preloader-skip:hover {
+  background: var(--cyan);
+  color: var(--navy);
+}
+
+.preloader-skip:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+
+.preloader-skip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* During countdown, fade out the track, counter and status */
+.preloader-overlay[data-phase="countdown"] .preloader-track,
+.preloader-overlay[data-phase="countdown"] .preloader-counter,
+.preloader-overlay[data-phase="countdown"] .preloader-status {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+/* Reduced motion: no canvas, no gate slide, no countdown animation */
+@media (prefers-reduced-motion: reduce) {
+  .preloader-canvas {
+    display: none;
+  }
+  .preloader-track-fill {
+    transition: none !important;
+  }
+  .preloader-runner {
+    transition: none !important;
+  }
+  .preloader-countdown {
+    animation: none !important;
+    opacity: 1;
+    transform: scale(1);
+  }
+  .preloader-gate-half {
+    transition: none !important;
+  }
+  .preloader-gate[data-state="opening"] .preloader-gate-half.top {
+    transform: translateY(-100%);
+  }
+  .preloader-gate[data-state="opening"] .preloader-gate-half.bottom {
+    transform: translateY(100%);
+  }
+  .preloader-runner.fade-out {
+    transition: none !important;
+    opacity: 0;
+  }
+}

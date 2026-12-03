@@ -9,6 +9,7 @@ import CompeteCheckpoint from "@/components/CompeteCheckpoint";
 import FinishCheckpoint from "@/components/FinishCheckpoint";
 import { safeHttpUrl } from "@/lib/safeUrl";
 import { useContent } from "@/hooks/useContent";
+import Preloader from "@/components/Preloader";
 
 const pathShape = "M90 0 C90 55 24 48 24 112 S156 175 156 238 S24 302 24 365 S156 430 156 492 S24 555 24 620 S156 680 156 746 S24 810 24 874 S90 940 90 1000";
 
@@ -25,6 +26,7 @@ const Index = () => {
   const [typedRole, setTypedRole] = useState("");
   const [nameReady, setNameReady] = useState(false);
   const [metricProgress, setMetricProgress] = useState(0);
+  const [introDone, setIntroDone] = useState(false);
   const pathRef = useRef<SVGPathElement>(null);
   const heroRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -41,6 +43,7 @@ const Index = () => {
   const reducedMotion = useRef(false);
 
   useEffect(() => {
+    if (!introDone) return;
     // Render falling binary while the hero is visible and the browser tab is active.
     const canvas = canvasRef.current;
     const hero = heroRef.current;
@@ -83,9 +86,10 @@ const Index = () => {
     resize(); observer.observe(hero); window.addEventListener("resize", resize); canvas.addEventListener("mousemove", onMouse); document.addEventListener("visibilitychange", visibility);
     frame = requestAnimationFrame(draw);
     return () => { cancelAnimationFrame(frame); observer.disconnect(); window.removeEventListener("resize", resize); canvas.removeEventListener("mousemove", onMouse); document.removeEventListener("visibilitychange", visibility); };
-  }, []);
+  }, [introDone]);
 
   useEffect(() => {
+    if (!introDone) return;
     // Assemble the displayed name with a binary prelude, then type and erase each role in sequence.
     const assembly = window.setTimeout(() => setNameReady(true), 850);
     const roles = content.profile.roles;
@@ -104,7 +108,7 @@ const Index = () => {
     };
     timer = window.setTimeout(type, 500);
     return () => { window.clearTimeout(assembly); window.clearTimeout(timer); };
-  }, [content.profile.roles]);
+  }, [introDone, content.profile.roles]);
 
   useEffect(() => {
     setTheme(content.siteSettings.default_theme === "light" ? "light" : "dark");
@@ -227,6 +231,13 @@ const Index = () => {
 
   return (
     <main className={`run-page min-h-screen overflow-hidden ${theme === "light" ? "light-theme" : ""}`} style={{ "--cyan": /^#[0-9a-fA-F]{6}$/.test(content.siteSettings.accent_color) ? content.siteSettings.accent_color : "#19D5F2" } as React.CSSProperties}>
+      {!introDone && (
+        <Preloader
+          photoUrl={content.profile.photo_url}
+          contentLoaded={!loading}
+          onDone={() => setIntroDone(true)}
+        />
+      )}
       {loading && <div className="content-loading" role="status" aria-label="Loading portfolio content"><div className="loading-skeleton"><i /><i /><i /><i /></div></div>}
       <header className="site-header">
         <a className="brand" href="#start" aria-label="Binary Academy home"><span className="brand-mark"><b>B</b><i>0</i><em>1</em></span><span className="brand-copy">BINARY<span>ACADEMY</span></span></a>
